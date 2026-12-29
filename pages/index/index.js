@@ -2,7 +2,7 @@ const SKILLS = [
   { id: "heavy", name: "重拳", type: "active", rarity: "普通", desc: "稳定造成额外伤害", unlock: "初始技能", damage: 10, chance: 0.32 },
   { id: "dodge", name: "灵巧闪避", type: "passive", rarity: "普通", desc: "受到攻击时有概率完全闪避", unlock: "累计闪避 5 次", chance: 0.18 },
   { id: "spin", name: "旋风腿", type: "active", rarity: "稀有", desc: "造成较高伤害", unlock: "累计造成 1000 点伤害", damage: 24, chance: 0.16 },
-  { id: "counter", name: "以下犯上", type: "passive", rarity: "稀有", desc: "等级落后时提高逆袭概率", unlock: "战胜高于自己 3 级的对手", chance: 0.12 },
+  { id: "counter", name: "以下犯上", type: "passive", rarity: "稀有", desc: "面对高等级对手时有概率发动强力反击", unlock: "战胜高于自己 3 级的对手", chance: 0.12 },
   { id: "rage", name: "狂暴状态", type: "passive", rarity: "史诗", desc: "生命值低于 30% 时提高伤害", unlock: "连续获得 5 场胜利", chance: 0.2 },
   { id: "meteor", name: "流星冲击", type: "active", rarity: "史诗", desc: "极低概率造成爆发伤害", unlock: "达到 10 级", damage: 38, chance: 0.08 }
 ];
@@ -30,6 +30,7 @@ function progressFor(task, s) {
   if (task.key === "streak") return Math.min(s.streak, task.target);
   return Math.min(s[task.key] || 0, task.target);
 }
+
 Page({
   data: {
     player: freshState(), skills: SKILLS, tasks: [], showTasks: false,
@@ -57,46 +58,52 @@ Page({
     const p = JSON.parse(JSON.stringify(this.data.player));
     const enemyLevel = Math.max(1, p.level + randomInt(-2, 3));
     const enemy = { level: enemyLevel, hp: 80 + enemyLevel * 14, maxHp: 80 + enemyLevel * 14, attack: 9 + enemyLevel * 2, defense: 2 + Math.floor(enemyLevel / 2) };
-    const log = [];
-    log.push(`遭遇等级 ${enemyLevel} 的对手！`);
+    const log = [`遭遇等级 ${enemyLevel} 的对手！`];
     let rounds = 0;
+
     while (p.hp > 0 && enemy.hp > 0 && rounds < 12) {
       rounds++;
-      const playerFirst = Math.random() < 0.5;
-      const order = playerFirst ? ["player", "enemy"] : ["enemy", "player"];
+      const order = Math.random() < 0.5 ? ["player", "enemy"] : ["enemy", "player"];
       order.forEach(actor => {
         if (p.hp <= 0 || enemy.hp <= 0) return;
         if (actor === "player") {
           const active = SKILLS.filter(s => s.type === "active" && p.equipped.includes(s.id));
           const skill = active.find(s => Math.random() < s.chance);
           const crit = Math.random() < 0.12;
+          const rage = p.learned.includes("rage") && p.hp / p.maxHp < 0.3;
           let damage = Math.max(3, p.attack + randomInt(-3, 5) - enemy.defense);
           if (skill) damage += skill.damage;
+          if (rage) damage = Math.floor(damage * 1.35);
           if (crit) damage = Math.floor(damage * 1.7);
           enemy.hp = Math.max(0, enemy.hp - damage);
           p.damage += damage;
-          log.push(`第${rounds}回合：你发动${skill ? skill.name : "普通攻击"}，造成 ${damage} 点伤害。${crit ? " 暴击！" : ""}`);
+          log.push(`第${rounds}回合：你发动${skill ? skill.name : "普通攻击"}，造成 ${damage} 点伤害。${rage ? " 狂暴加成！" : ""}${crit ? " 暴击！" : ""}`);
         } else {
-          const passiveDodge = p.learned.includes("dodge") && Math.random() < 0.18;
+          const passiveDodge = p.equipped.includes("dodge") && Math.random() < 0.18;
           if (passiveDodge) {
             p.dodges++;
             log.push(`第${rounds}回合：你触发灵巧闪避，躲开了攻击。`);
             return;
           }
-          let damage = Math.max(2, enemy.attack + randomInt(-2, 4) - p.defense);
+          const damage = Math.max(2, enemy.attack + randomInt(-2, 4) - p.defense);
+          p.hp = Math.max(0, p.hp - damage);
+          log.push(`第${rounds}回合：对手攻击，你受到 ${damage} 点伤害。`);
+
+          // 低等级玩家仍有基础逆袭概率；装备“以下犯上”后概率提高，但最高不超过 25%。
           const gap = enemy.level - p.level;
-          const comebackChance = Math.min(0.2, 0.05 + Math.max(0, gap) * 0.015 + (p.learned.includes("counter") && gap > 0 ? 0.12 : 0));
-          if (gap > 0 && Math.random() < comebackChance) {
-            damage = Math.floor(damage * 1.8);
-            p.hp = Math.max(0, p.hp - damage);
-            log.push(`第${rounds}回合：对手触发以下犯上！你受到 ${damage} 点重击。`);
-          } else {
-            p.hp = Math.max(0, p.hp - damage);
-            log.push(`第${rounds}回合：对手攻击，你受到 ${damage} 点伤害。`);
+          if (p.hp > 0 && gap > 0) {
+            const comebackChance = Math.min(0.25, 0.05 + gap * 0.015 + (p.equipped.includes("counter") ? 0.12 : 0));
+            if (Math.random() < comebackChance) {
+              const counterDamage = Math.max(5, Math.floor(p.attack * 1.4 + randomInt(-2, 6) - enemy.defense));
+              enemy.hp = Math.max(0, enemy.hp - counterDamage);
+              p.damage += counterDamage;
+              log.push(`第${rounds}回合：你触发以下犯上！反击造成 ${counterDamage} 点伤害。`);
+            }
           }
         }
       });
     }
+
     const won = enemy.hp <= 0 || (p.hp > 0 && enemy.hp > 0 && p.hp >= enemy.hp);
     p.battles++;
     if (won) {
