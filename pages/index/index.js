@@ -54,11 +54,10 @@ Page({
   },
   startFight() {
     if (this.data.fighting) return;
-    this.setData({ fighting: true });
     const p = JSON.parse(JSON.stringify(this.data.player));
     const enemyLevel = Math.max(1, p.level + randomInt(-2, 3));
     const enemy = { level: enemyLevel, hp: 80 + enemyLevel * 14, maxHp: 80 + enemyLevel * 14, attack: 9 + enemyLevel * 2, defense: 2 + Math.floor(enemyLevel / 2) };
-    const log = [`遭遇等级 ${enemyLevel} 的对手！`];
+    const events = [{ text: `遭遇等级 ${enemyLevel} 的对手！`, playerHp: p.hp, enemyHp: enemy.hp, round: 0, actor: "intro" }];
     let rounds = 0;
 
     while (p.hp > 0 && enemy.hp > 0 && rounds < 12) {
@@ -77,19 +76,17 @@ Page({
           if (crit) damage = Math.floor(damage * 1.7);
           enemy.hp = Math.max(0, enemy.hp - damage);
           p.damage += damage;
-          log.push(`第${rounds}回合：你发动${skill ? skill.name : "普通攻击"}，造成 ${damage} 点伤害。${rage ? " 狂暴加成！" : ""}${crit ? " 暴击！" : ""}`);
+          events.push({ text: `你发动${skill ? skill.name : "普通攻击"}，造成 ${damage} 点伤害。${rage ? " 狂暴加成！" : ""}${crit ? " 暴击！" : ""}`, playerHp: p.hp, enemyHp: enemy.hp, round: rounds, actor: "player", damage });
         } else {
           const passiveDodge = p.equipped.includes("dodge") && Math.random() < 0.18;
           if (passiveDodge) {
             p.dodges++;
-            log.push(`第${rounds}回合：你触发灵巧闪避，躲开了攻击。`);
+            events.push({ text: "你触发灵巧闪避，躲开了攻击。", playerHp: p.hp, enemyHp: enemy.hp, round: rounds, actor: "dodge" });
             return;
           }
           const damage = Math.max(2, enemy.attack + randomInt(-2, 4) - p.defense);
           p.hp = Math.max(0, p.hp - damage);
-          log.push(`第${rounds}回合：对手攻击，你受到 ${damage} 点伤害。`);
-
-          // 低等级玩家仍有基础逆袭概率；装备“以下犯上”后概率提高，但最高不超过 25%。
+          events.push({ text: `对手攻击，你受到 ${damage} 点伤害。`, playerHp: p.hp, enemyHp: enemy.hp, round: rounds, actor: "enemy", damage });
           const gap = enemy.level - p.level;
           if (p.hp > 0 && gap > 0) {
             const comebackChance = Math.min(0.25, 0.05 + gap * 0.015 + (p.equipped.includes("counter") ? 0.12 : 0));
@@ -97,7 +94,7 @@ Page({
               const counterDamage = Math.max(5, Math.floor(p.attack * 1.4 + randomInt(-2, 6) - enemy.defense));
               enemy.hp = Math.max(0, enemy.hp - counterDamage);
               p.damage += counterDamage;
-              log.push(`第${rounds}回合：你触发以下犯上！反击造成 ${counterDamage} 点伤害。`);
+              events.push({ text: `你触发以下犯上！反击造成 ${counterDamage} 点伤害。`, playerHp: p.hp, enemyHp: enemy.hp, round: rounds, actor: "counter", damage: counterDamage });
             }
           }
         }
@@ -109,20 +106,53 @@ Page({
     if (won) {
       p.wins++; p.streak++; p.exp += 35 + enemyLevel * 8;
       if (enemyLevel >= p.level + 3) p.underdogWins++;
-      log.push("胜利！获得经验奖励。");
+      events.push({ text: "胜利！获得经验奖励。", playerHp: p.hp, enemyHp: enemy.hp, round: rounds, actor: "result" });
     } else {
       p.losses++; p.streak = 0; p.exp += 12;
-      log.push("本场落败，但仍获得少量经验。");
+      events.push({ text: "本场落败，但仍获得少量经验。", playerHp: p.hp, enemyHp: enemy.hp, round: rounds, actor: "result" });
     }
     while (p.exp >= expNeed(p.level)) {
       p.exp -= expNeed(p.level); p.level++; p.maxHp += 12; p.attack += 2; p.defense += 1;
-      log.push(`等级提升！当前等级 ${p.level}。`);
+      events.push({ text: `等级提升！当前等级 ${p.level}。`, playerHp: p.hp, enemyHp: enemy.hp, round: rounds, actor: "level" });
     }
     p.hp = p.maxHp;
     p.opponentLevel = enemyLevel;
-    p.battleLog = log.reverse().slice(0, 16);
-    this.refresh(p);
-    this.setData({ fighting: false, lastResult: won ? "胜利" : "失败" });
+    p.battleLog = events.map(item => item.text).reverse().slice(0, 16);
+    this.setData({
+      fighting: true,
+      lastResult: "",
+      battleView: { playerHp: this.data.player.hp, playerMaxHp: this.data.player.maxHp, enemyHp: enemy.maxHp, enemyMaxHp: enemy.maxHp, enemyLevel, round: 0, actionText: "战斗即将开始", actor: "intro" },
+      liveLog: []
+    });
+
+    let index = 0;
+    this.battleTimer = setInterval(() => {
+      if (index >= events.length) {
+        clearInterval(this.battleTimer);
+        this.battleTimer = null;
+        this.refresh(p);
+        this.setData({ fighting: false, lastResult: won ? "胜利" : "失败", battleView: { playerHp: p.maxHp, playerMaxHp: p.maxHp, enemyHp: enemy.hp, enemyMaxHp: enemy.maxHp, enemyLevel, round: rounds, actionText: won ? "对手倒下，你赢得了胜利！" : "本场战斗结束，继续提升实力。", actor: "result" } });
+        return;
+      }
+      const event = events[index++];
+      const liveLog = this.data.liveLog.concat(event.text).slice(-7);
+      this.setData({
+        battleView: { playerHp: event.playerHp, playerMaxHp: this.data.player.maxHp, enemyHp: event.enemyHp, enemyMaxHp: enemy.maxHp, enemyLevel, round: event.round, actionText: event.text, actor: event.actor },
+        liveLog
+      });
+    }, 680);
+  },
+  onHide() {
+    if (this.battleTimer) {
+      clearInterval(this.battleTimer);
+      this.battleTimer = null;
+    }
+  },
+  onUnload() {
+    if (this.battleTimer) {
+      clearInterval(this.battleTimer);
+      this.battleTimer = null;
+    }
   },
   claimTask(e) {
     const id = e.currentTarget.dataset.id;
