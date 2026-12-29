@@ -54,7 +54,7 @@
     <view class="skill-row" wx:for="{{skills}}" wx:key="id">
       <view class="skill-icon {{item.rarity}}">{{item.type === 'active' ? '⚔' : '✦'}}</view>
       <view class="skill-info"><view class="skill-name">{{item.name}} <text class="rarity">{{item.rarity}}</text></view><view class="muted small">{{item.desc}}</view></view>
-      <button wx:if="{{player.learned.indexOf(item.id) !== -1}}" class="equip-btn {{player.equipped.indexOf(item.id) !== -1 ? 'equipped' : ''}}" data-id="{{item.id}}" bindtap="toggleSkill">{{player.equipped.indexOf(item.id) !== -1 ? '已装备' : '装备'}}</button>
+      <button wx:if="{{item.learned}}" class="equip-btn {{item.equipped ? 'equipped' : ''}}" data-id="{{item.id}}" bindtap="toggleSkill">{{player.equipped.indexOf(item.id) !== -1 ? '已装备' : '装备'}}</button>
       <view wx:else class="locked">未解锁</view>
     </view>
   </view>
