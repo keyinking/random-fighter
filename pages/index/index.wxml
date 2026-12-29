@@ -1,0 +1,76 @@
+<view class="page">
+  <view class="topbar">
+    <view><view class="eyebrow">RANDOM FIGHTER</view><view class="title">随机格斗家</view></view>
+    <view class="level-pill">LV.{{player.level}}</view>
+  </view>
+
+  <view class="hero card">
+    <view class="hero-head">
+      <view><view class="muted">我的角色</view><view class="hero-name">{{player.name}}</view></view>
+      <view class="gender-switch">
+        <view class="gender {{player.gender === 'male' ? 'selected' : ''}}" data-gender="male" bindtap="chooseGender">男</view>
+        <view class="gender {{player.gender === 'female' ? 'selected' : ''}}" data-gender="female" bindtap="chooseGender">女</view>
+      </view>
+    </view>
+    <view class="avatar-stage">
+      <view class="avatar {{player.gender}}">
+        <view class="hair"></view><view class="face"><view class="eyes"></view><view class="mouth"></view></view>
+        <view class="body"></view><view class="legs"><view></view><view></view></view>
+      </view>
+      <view class="avatar-caption">{{player.gender === 'male' ? '男性格斗家' : '女性格斗家'}} · 全属性共通</view>
+    </view>
+    <view class="stats">
+      <view><text class="stat-value">{{player.hp}}</text><text class="stat-label">生命值</text></view>
+      <view><text class="stat-value">{{player.attack}}</text><text class="stat-label">攻击力</text></view>
+      <view><text class="stat-value">{{player.defense}}</text><text class="stat-label">防御力</text></view>
+    </view>
+    <view class="exp-row"><text>经验值</text><text>{{player.exp}} / {{80 + (player.level - 1) * 35}}</text></view>
+    <view class="bar"><view class="bar-fill" style="width: {{expPercent}}%"></view></view>
+  </view>
+
+  <view class="battle card">
+    <view class="section-head"><view><view class="section-title">随机竞技场</view><view class="muted small">系统自动选择行动与技能</view></view><view class="arena-tag">AUTO BATTLE</view></view>
+    <view class="arena">
+      <view class="fighter-mini"><view class="mini-avatar {{player.gender}}"><view class="mini-face"></view></view><text>你</text><text class="mini-level">LV.{{player.level}}</text></view>
+      <view class="vs">VS</view>
+      <view class="enemy-mini"><view class="enemy-icon">?</view><text>随机对手</text><text class="mini-level">等级未知</text></view>
+    </view>
+    <button class="fight-btn" loading="{{fighting}}" disabled="{{fighting}}" bindtap="startFight">{{fighting ? '战斗结算中...' : '开始随机对战'}}</button>
+    <view class="result" wx:if="{{lastResult}}">最近一场：<text class="{{lastResult === '胜利' ? 'win' : 'lose'}}">{{lastResult}}</text></view>
+    <view class="battle-log">
+      <view class="log-title">战斗记录</view>
+      <view class="log-line" wx:for="{{player.battleLog}}" wx:key="index"><text class="log-dot"></text>{{item}}</view>
+    </view>
+  </view>
+
+  <view class="overview">
+    <view class="overview-item card"><view class="overview-num">{{player.wins}}</view><view class="muted">胜场</view></view>
+    <view class="overview-item card"><view class="overview-num">{{player.losses}}</view><view class="muted">败场</view></view>
+    <view class="overview-item card"><view class="overview-num">{{player.streak}}</view><view class="muted">当前连胜</view></view>
+  </view>
+
+  <view class="card section-card">
+    <view class="section-head"><view><view class="section-title">技能图鉴</view><view class="muted small">已学会 {{player.learned.length}} / {{skills.length}} · 主动最多 6 · 被动最多 3</view></view></view>
+    <view class="skill-row" wx:for="{{skills}}" wx:key="id">
+      <view class="skill-icon {{item.rarity}}">{{item.type === 'active' ? '⚔' : '✦'}}</view>
+      <view class="skill-info"><view class="skill-name">{{item.name}} <text class="rarity">{{item.rarity}}</text></view><view class="muted small">{{item.desc}}</view></view>
+      <button wx:if="{{player.learned.indexOf(item.id) !== -1}}" class="equip-btn {{player.equipped.indexOf(item.id) !== -1 ? 'equipped' : ''}}" data-id="{{item.id}}" bindtap="toggleSkill">{{player.equipped.indexOf(item.id) !== -1 ? '已装备' : '装备'}}</button>
+      <view wx:else class="locked">未解锁</view>
+    </view>
+  </view>
+
+  <view class="card section-card">
+    <view class="section-head" bindtap="toggleTasks"><view><view class="section-title">成长任务</view><view class="muted small">完成目标，解锁新技能</view></view><view class="more">{{showTasks ? '收起' : '展开'}}</view></view>
+    <view wx:if="{{showTasks}}">
+      <view class="task" wx:for="{{tasks}}" wx:key="id">
+        <view class="task-top"><view class="task-name">{{item.title}}</view><view class="task-progress">{{item.progress}} / {{item.target}}</view></view>
+        <view class="muted small">{{item.desc}} · 奖励：{{item.reward}}</view>
+        <view class="task-bar"><view class="task-fill" style="width: {{item.progress / item.target * 100}}%"></view></view>
+        <button class="claim-btn" wx:if="{{item.progress >= item.target && !item.claimed}}" data-id="{{item.id}}" bindtap="claimTask">领取技能</button>
+        <view class="claimed" wx:elif="{{item.claimed}}">已领取</view>
+        <view class="task-wait" wx:else>进行中</view>
+      </view>
+    </view>
+  </view>
+  <view class="footer"><text>随机格斗家 · 单机原型 0.1.0</text><text bindtap="resetSave">重置存档</text></view>
+</view>
