@@ -1,0 +1,11 @@
+{
+  "pages": ["pages/index/index"],
+  "window": {
+    "navigationBarTitleText": "随机格斗家",
+    "navigationBarBackgroundColor": "#171923",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#f4f5f8"
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}
