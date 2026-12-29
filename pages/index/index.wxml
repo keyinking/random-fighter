@@ -35,11 +35,25 @@
       <view class="vs">VS</view>
       <view class="enemy-mini"><view class="enemy-icon">?</view><text>随机对手</text><text class="mini-level">等级未知</text></view>
     </view>
+    <view class="live-battle">
+      <view class="combatant-row">
+        <view class="combatant-name">你 · LV.{{player.level}}</view>
+        <view class="hp-number">{{battleView.playerHp}} / {{battleView.playerMaxHp}}</view>
+      </view>
+      <view class="hp-track"><view class="hp-fill player-hp" style="width: {{battleView.playerHp / battleView.playerMaxHp * 100}}%"></view></view>
+      <view class="combatant-row enemy-row">
+        <view class="combatant-name">对手 · LV.{{battleView.enemyLevel}}</view>
+        <view class="hp-number">{{battleView.enemyHp}} / {{battleView.enemyMaxHp}}</view>
+      </view>
+      <view class="hp-track"><view class="hp-fill enemy-hp" style="width: {{battleView.enemyHp / battleView.enemyMaxHp * 100}}%"></view></view>
+      <view class="round-label">{{fighting ? '第 ' + battleView.round + ' 回合' : '战斗状态'}}</view>
+      <view class="action-message {{battleView.actor}}">{{battleView.actionText}}</view>
+    </view>
     <button class="fight-btn" loading="{{fighting}}" disabled="{{fighting}}" bindtap="startFight">{{fighting ? '战斗结算中...' : '开始随机对战'}}</button>
     <view class="result" wx:if="{{lastResult}}">最近一场：<text class="{{lastResult === '胜利' ? 'win' : 'lose'}}">{{lastResult}}</text></view>
     <view class="battle-log">
       <view class="log-title">战斗记录</view>
-      <view class="log-line" wx:for="{{player.battleLog}}" wx:key="index"><text class="log-dot"></text>{{item}}</view>
+      <view class="log-line" wx:for="{{fighting ? liveLog : player.battleLog}}" wx:key="index"><text class="log-dot"></text>{{item}}</view>
     </view>
   </view>
 
