@@ -1,6 +1,6 @@
 const SKILLS = [
   { id: "heavy", name: "重拳", type: "active", rarity: "普通", desc: "稳定造成额外伤害", unlock: "初始技能", damage: 10, chance: 0.32 },
-  { id: "dodge", name: "灵巧闪避", type: "passive", rarity: "普通", desc: "受到攻击时有概率完全闪避", unlock: "累计闪避 5 次", chance: 0.18 },
+  { id: "dodge", name: "灵巧闪避", type: "passive", rarity: "普通", desc: "受到攻击时有概率完全闪避", unlock: "完成 3 场战斗", chance: 0.18 },
   { id: "spin", name: "旋风腿", type: "active", rarity: "稀有", desc: "造成较高伤害", unlock: "累计造成 1000 点伤害", damage: 24, chance: 0.16 },
   { id: "counter", name: "以下犯上", type: "passive", rarity: "稀有", desc: "面对高等级对手时有概率发动强力反击", unlock: "战胜高于自己 3 级的对手", chance: 0.12 },
   { id: "rage", name: "狂暴状态", type: "passive", rarity: "史诗", desc: "生命值低于 30% 时提高伤害", unlock: "连续获得 5 场胜利", chance: 0.2 },
@@ -70,7 +70,7 @@ Page({
           const active = SKILLS.filter(s => s.type === "active" && p.equipped.includes(s.id));
           const skill = active.find(s => Math.random() < s.chance);
           const crit = Math.random() < 0.12;
-          const rage = p.learned.includes("rage") && p.hp / p.maxHp < 0.3;
+          const rage = p.equipped.includes("rage") && p.hp / p.maxHp < 0.3;
           let damage = Math.max(3, p.attack + randomInt(-3, 5) - enemy.defense);
           if (skill) damage += skill.damage;
           if (rage) damage = Math.floor(damage * 1.35);
