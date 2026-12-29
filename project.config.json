@@ -1,7 +1,6 @@
 {
-  "description": "随机格斗家微信小程序",
-  "miniprogramRoot": "./",
-  "compileType": "miniprogram",
+  "description": "随机格斗家原生微信小游戏",
+  "compileType": "game",
   "appid": "touristappid",
   "projectname": "random-fighter",
   "setting": { "urlCheck": true, "es6": true, "enhance": true, "postcss": true, "minified": true },
