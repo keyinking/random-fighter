@@ -42,7 +42,8 @@ Page({
   },
   refresh(player) {
     const tasks = TASKS.map(t => ({ ...t, progress: progressFor(t, player), claimed: player.tasksClaimed.includes(t.id) }));
-    this.setData({ player, tasks, expPercent: Math.min(100, Math.round(player.exp / expNeed(player.level) * 100)) });
+    const skills = SKILLS.map(s => ({ ...s, learned: player.learned.includes(s.id), equipped: player.equipped.includes(s.id) }));
+    this.setData({ player, tasks, skills, expPercent: Math.min(100, Math.round(player.exp / expNeed(player.level) * 100)) });
     wx.setStorageSync("random_fighter_save", player);
   },
   chooseGender(e) {
@@ -87,6 +88,7 @@ Page({
           const comebackChance = Math.min(0.2, 0.05 + Math.max(0, gap) * 0.015 + (p.learned.includes("counter") && gap > 0 ? 0.12 : 0));
           if (gap > 0 && Math.random() < comebackChance) {
             damage = Math.floor(damage * 1.8);
+            p.hp = Math.max(0, p.hp - damage);
             log.push(`第${rounds}回合：对手触发以下犯上！你受到 ${damage} 点重击。`);
           } else {
             p.hp = Math.max(0, p.hp - damage);
