@@ -34,7 +34,7 @@ function progressFor(task, s) {
 Page({
   data: {
     player: freshState(), skills: SKILLS, tasks: [], showTasks: false,
-    fighting: false, lastResult: "", expPercent: 0
+    fighting: false, lastResult: "", expPercent: 0, liveLog: [], battleView: { playerHp: 100, playerMaxHp: 100, enemyHp: 0, enemyMaxHp: 100, enemyLevel: 1, round: 0, actionText: "等待挑战", actor: "intro" }
   },
   onLoad() {
     const saved = wx.getStorageSync("random_fighter_save");
@@ -141,12 +141,6 @@ Page({
         liveLog
       });
     }, 680);
-  },
-  onHide() {
-    if (this.battleTimer) {
-      clearInterval(this.battleTimer);
-      this.battleTimer = null;
-    }
   },
   onUnload() {
     if (this.battleTimer) {
